@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+        content="DyStream achieves realtime talking head generation for dyadic conversations.">
+  <meta name="keywords" content="Flow Matching, Autoregressive Model, Dyadic Talking Heads Generation">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DyStream: Streaming Dyadic Talking Heads Generation via Flow Matching-based Autoregressive Model</title>
+
+  <!-- Global site tag (gtag.js) - Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PYVRSFMDRL"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+
+    gtag('js', new Date());
+
+    gtag('config', 'G-PYVRSFMDRL');
+  </script>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+        rel="stylesheet">
+
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <style>
+    .video-grid > .column {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+  </style>
+  <link rel="icon" href="./static/images/favicon.svg">
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/bulma-carousel.min.js"></script>
+  <script src="./static/js/bulma-slider.min.js"></script>
+  <script src="./static/js/index.js"></script>
+</head>
+<body>
+
+
+<section class="hero">
+  <div class="hero-body">
+    <!-- Removed 'is-max-desktop' from the container class -->
+    <div class="container head">
+      <div class="columns is-centered">
+        <div class="column has-text-centered head">
+          <br>
+
+          <h1 class="title is-2 publication-title">
+            DyStream: Streaming Dyadic Talking Heads Generation via Flow Matching-based Autoregressive Model
+          </h1>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="https://github.com/RobinWitch/" target="_blank">Bohong Chen</a><sup>1</sup>,&nbsp;
+            </span>
+            <span class="author-block">
+              <a href="https://h-liu1997.github.io/" target="_blank">Haiyang Liu</a><sup>2</sup>,&nbsp;
+            </span>
+          </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><sup>1</sup>Zhejiang University</span>,
+            <span class="author-block"><sup>2</sup>The University of Tokyo</span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- Demo Link. -->
+
+              <!-- arXiv Link. -->
+              <span class="link-block">
+                <a href="https://pub-89a94288e5914c929c18a5b103c5cea0.r2.dev/DyStream.pdf" target="_blank"
+                  class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                    <i class="ai ai-arxiv"></i>
+                  </span>
+                  <span>arXiv</span>
+                </a>
+              </span>
+
+              <!-- Code Link. -->
+              <span class="link-block">
+                <a href="https://github.com/RobinWitch/DyStream" target="_blank" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                    <i class="fab fa-github"></i>
+                  </span>
+                  <span>Code</span>
+                </a>
+              </span>
+
+            </div>
+            
+          </div>
+          <h1 class="title is-5 publication-title">Click on the video to turn its audio on/off</h1>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      
+      <!-- <h2 class="subtitle has-text-centered"> -->
+      <h2 class="subtitle has-text-justified">
+      DyStream is a flow matching-based autoregressive model that generates talking-head videos in real-time from a reference image, and dual stream audio. It supports both speakering and listening latency under 100ms, and have state-of-the-art lip-sync quality. 
+      </h2>
+
+      <div class="columns is-centered">
+        <div class="teaser1">
+          <div class="column content">
+            <!-- <video id="teaser1" autoplay controls muted loop playsinline height="100%"> -->
+            <video id="teaser1" autoplay loop muted playsinline height="100%">
+              <source src="./static/video_dyadic_demo/5.mp4"
+                      type="video/mp4">
+            </video>
+          </div>
+        </div>
+
+        <div class="teaser2">
+          <div class="column content">
+            <video id="teaser2" autoplay loop muted playsinline height="100%">
+              <source src="./static/video_dyadic_demo/4.mp4"
+                      type="video/mp4">
+            </video>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+<!-- Task Clarification. -->
+<div class="container is-max-desktop">
+  <div class="columns is-centered has-text-centered">
+    <div class="column is-four-fifths">
+    <h2 class="title is-4">System pipeline</h2>
+    <img src="./static/images/pic1_2.png"
+      class="interpolation-image"
+      alt="Interpolate start reference image."/>
+    <div class="content has-text-justified">
+      <p>
+        DyStream generates talking-head videos from a single reference image and dyadic stream. First, an Autoencoder disentangles the reference image into a static appearance feature <span class="feature">v<sub>app</sub></span> and an initial, identity-agnostic motion feature <span class="feature">m<sup>0</sup></span>. Next, the Audio-to-Motion Generator takes the initial motion <span class="feature">m<sup>0</sup></span> and the audio stream as input to generate a new sequence of audio-aligned motion features <span class="feature">m<sup>1:N</sup></span>. Finally, the Autoencoder's decoder synthesizes the output video by warping the appearance feature <span class="feature">v<sub>app</sub></span> according to the generated motion sequence <span class="feature">m<sup>1:N</sup></span>.
+    </p>
+    </div>
+  </div>
+</div>
+</section>
+
+    <!-- Method Illustration. -->
+    <section>
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-4">The Architecture of Our Audio-to-Motion Generator</h2>
+        <img src="./static/images/pic2_tmp1.png"
+         class="interpolation-image"
+         alt="Interpolate start reference image."/>
+        <div class="content has-text-justified">
+          <p>
+            Our model comprises two core modules: an <span class="module-ar">autoregressive network (blue)</span> and a <span class="module-fm">flow matching head (orange)</span>. The autoregressive network, built from causal self-attention and MLP blocks, processes the audio, anchor, and previous motion inputs to generate a conditioning signal <span class="feature">c<sup>N</sup></span>. This signal is fed into the flow matching head, a stack of MLPs and AdaLN layers. Here, it is injected via AdaLN to guide a multi-step flow matching process to produce the final motion <span class="feature">m<sup>N</sup></span>. Finally, the newly generated motion <span class="feature">m<sup>N</sup></span> is used to warp the reference image into the output frame, while simultaneously being fed back into the autoregressive network as input for the subsequent generation.
+          </p>
+      </div>
+    </div>
+    <!--/ Method Illustration. -->
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+      <h2 class="title is-4">Results driven by dyadic audio</h2>
+      <div class="content has-text-justified">
+        <p>
+        Results on the test set of our training dataset.
+        </p>
+      </div>
+
+      <div class="columns is-centered is-multiline video-grid">
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_007_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-cn" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_002_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_028_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_015_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-en" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_001_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_016_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_012_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-cn" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_006_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-en" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_021_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_003_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-cn" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_030_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_theskindeep/theskindeep_031_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+      </div>
+
+      <div class="content has-text-justified">
+        <p>
+        Results on out-of-distribution real images from the wild.
+        </p>
+      </div>
+
+      <div class="columns is-centered is-multiline video-grid">
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-cn" autoplay loop muted playsinline height="100%">
+            <source src="static/video_wild_ffhq/6_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-cn" autoplay loop muted playsinline height="100%">
+            <source src="static/video_wild_ffhq/2_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_wild_ffhq/3_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_wild_ffhq/4_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-en" autoplay loop muted playsinline height="100%">
+            <source src="static/video_wild_ffhq/5_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_wild_ffhq/7_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="static/video_wild_ffhq/8_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-en" autoplay loop muted playsinline height="100%">
+            <source src="static/video_wild_ffhq/9_cropped.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+      </div>
+
+      <div class="content has-text-justified">
+        <p>
+        Results on out-of-distribution generated images from Nanobanana.
+        </p>
+      </div>
+
+
+      <div class="columns is-centered is-multiline video-grid">
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-en" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_wild_banana/1.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_wild_banana/3.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_wild_banana/4.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-cn" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_wild_banana/9.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-en" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_wild_banana/2.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-cn" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_wild_banana/6.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_wild_banana/7.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-one-quarter content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_wild_banana/8.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <!-- Out-of-Distribution. -->
+    <h2 class="title is-4">Compare with Chunk-based Offline Model</h2>
+    <div class="content has-text-justified">
+      <p>
+      For each pair of results, the left is our method and right is INFP (our reproduced). INFP is a chunk-based offline model, we reduce its chunk size to matching the latency of our method.
+      </p>
+    </div>
+     
+      <div class="columns is-centered is-multiline video-grid">
+        <div class="column is-half content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_combine_cmp_infp/1_1.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-half content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_combine_cmp_infp/5_1.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-half content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_combine_cmp_infp/3_1.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+        <div class="column is-half content has-text-centered">
+          <video id="taylor-de" autoplay loop muted playsinline height="100%">
+            <source src="./static/video_combine_cmp_infp/4_1.mp4"
+                    type="video/mp4">
+          </video>
+        </div>
+      </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+  <!-- Instant Communication. -->
+  <h2 class="title is-4">Ablation on the audio lookahead</h2>
+  <div class="content has-text-justified">
+    <p>
+    Each group of videos, we compare the offline model (<i>left</i>), online w. lookahead (<i>middle</i>), and online w/o lookahead (<i>right</i>).
+    </p>
+  </div>
+
+  <div class="columns is-centered">
+    <div class="column is-three-quarters content has-text-centered">
+      <video id="taylor-en" autoplay loop muted playsinline height="100%">
+        <source src="./static/video_cmp_ours_offline_nofuture/1.mp4"
+                type="video/mp4">
+      </video>
+      <div class="columns is-centered">
+        <div class="column"><p>offline model</p></div>
+        <div class="column"><p>online w. lookahead</p></div>
+        <div class="column"><p>online w/o lookahead</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="columns is-centered">
+    <div class="column is-three-quarters content has-text-centered">
+      <video id="taylor-en" autoplay loop muted playsinline height="100%">
+        <source src="./static/video_cmp_ours_offline_nofuture/2.mp4"
+                type="video/mp4">
+      </video>
+      <div class="columns is-centered">
+        <div class="column"><p>offline model</p></div>
+        <div class="column"><p>online w. lookahead</p></div>
+        <div class="column"><p>online w/o lookahead</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="columns is-centered">
+    <div class="column is-three-quarters content has-text-centered">
+      <video id="taylor-en" autoplay loop muted playsinline height="100%">
+        <source src="./static/video_cmp_ours_offline_nofuture/3.mp4"
+                type="video/mp4">
+      </video>
+      <div class="columns is-centered">
+        <div class="column"><p>offline model</p></div>
+        <div class="column"><p>online w. lookahead</p></div>
+        <div class="column"><p>online w/o lookahead</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent-Agent-Interaction. -->
+
+
+
+  <!-- Instant Communication. -->
+  <h2 class="title is-4">Ablation on anchor</h2>
+  <div class="content has-text-justified">
+    <p>
+    We compare the results of w/o anchor (<i>left</i>), w. random weighted anchor (<i>middle</i>), and w. last weighted anchor (<i>right</i>).
+    </p>
+  </div>
+
+  <div class="columns is-centered">
+    <div class="column is-three-quarters content has-text-centered">
+      <video id="taylor-en" autoplay loop muted playsinline height="100%">
+        <source src="./static/video_aba_anchor_no_random_my/3.mp4"
+                type="video/mp4">
+      </video>
+      <div class="columns is-centered">
+        <div class="column"><p>w/o anchor</p></div>
+        <div class="column"><p>w. random weighted anchor</p></div>
+        <div class="column"><p>w. last weighted anchor</p></div>
+      </div>
+    </div>
+  </div>
+
+  </div>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const videos = document.querySelectorAll('video');
+    videos.forEach(video => {
+      video.addEventListener('click', () => {
+        video.muted = !video.muted;
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
+
